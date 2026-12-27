@@ -11,14 +11,6 @@
 <script>
 const SUPABASE_URL="https://mbcyekdatgglcoyxskrm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_TDLLI-xJWGDgWfCizsr2qg_Lyr3-ohW";
-const authEl=document.getElementById('auth'),appEl=document.getElementById('app'),authStatus=document.getElementById('authStatus');let authMode='login',currentRole='user',page='home';
-window.addEventListener('error',e=>{if(authStatus){authStatus.textContent='Preview script error: '+(e.message||'Unable to initialize').slice(0,180);authStatus.className='status err'}});
-if(!window.supabase||typeof window.supabase.createClient!=='function'){
- authStatus.textContent='Secure login library could not load. Check internet access, then refresh this page (Ctrl + F5).';
- authStatus.className='status err';
- document.getElementById('authForm').addEventListener('submit',e=>{e.preventDefault();authStatus.textContent='Login is unavailable because the authentication library did not load. Refresh and try again.';authStatus.className='status err'});
- throw new Error('Supabase browser library unavailable');
-}
 let liveSession=null;
 const authEl=document.getElementById('auth'),appEl=document.getElementById('app'),authStatus=document.getElementById('authStatus');let authMode='login',currentRole='user',page='home';
 function sayAuth(t,kind=''){authStatus.textContent=t;authStatus.className='status '+kind}
