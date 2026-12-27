@@ -91,7 +91,7 @@ function setOutputDefaults(){el('studioOutW').value=crop.w;el('studioOutH').valu
 function filterString(){return el('studioEffect').value+' brightness('+el('studioBright').value+'%) contrast('+el('studioContrast').value+'%) saturate('+el('studioSat').value+'%) hue-rotate('+el('studioHue').value+'deg) blur('+el('studioBlur').value+'px)'}
 function renderCanvas(){
 if(!source)return null;setCropFromFields();
-const cw=crop.w,ch=crop.h,rad=angle*Math.PI/180,cos=Math.abs(Math.cos(rad)),sin=Math.abs(Math.sin(rad));
+const cw=crop.w,ch=crop.h,rad=(rotation+angle)*Math.PI/180,cos=Math.abs(Math.cos(rad)),sin=Math.abs(Math.sin(rad));
 let ow=clamp(el('studioOutW').value,1,12000),oh=clamp(el('studioOutH').value,1,12000);
 if(!el('studioOutW').value||Number(el('studioOutW').value)<=0)ow=cw;
 if(!el('studioOutH').value||Number(el('studioOutH').value)<=0)oh=ch;
