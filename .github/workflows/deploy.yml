@@ -31,3 +31,5 @@ jobs:
         uses: actions/deploy-pages@v4
 
 # Keep each Pages deployment in a fresh workflow run; do not retry a failed deploy job after artifact upload.
+
+# Trigger a clean Pages deployment after the missing-artifact run.
