@@ -25,10 +25,13 @@ jobs:
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
+          name: holyday-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: .
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: holyday-pages-${{ github.run_id }}-${{ github.run_attempt }}
 
 # Keep each Pages deployment in a fresh workflow run; do not retry a failed deploy job after artifact upload.
 
