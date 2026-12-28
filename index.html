@@ -10,82 +10,7 @@
 <section id="auth" class="authwrap"><div class="authcard center"><div class="orb" style="margin:0 auto 12px;width:82px;height:82px;font-size:37px">🤖</div><div class="eyebrow">SECURE ACCOUNT ACCESS</div><h1 id="authTitle">Welcome back</h1><div class="muted" id="authSub">Sign in to your HOLYDAY AI account</div><form id="authForm"><input class="field" id="email" type="email" autocomplete="email" placeholder="Email address" required><input class="field" id="password" type="password" autocomplete="current-password" placeholder="Password" required minlength="6"><button class="btn" id="authSubmit" type="submit">LOGIN</button></form><button class="btn" id="googleBtn" type="button">Continue with Google</button><div class="authlinks"><button class="linkbtn" id="modeBtn">Create account</button><button class="linkbtn" id="resetBtn">Forgot password?</button></div><div id="authStatus" class="status" role="status"></div><div class="muted" style="font-size:10px;margin-top:8px">Authentication is handled by Supabase. Never share your password or verification link.</div></div></section>
 <section id="app" class="hidden"><div class="userbar" style="justify-content:space-between;margin:12px 2px"><span id="signedInAs">Signed in</span><button class="btn" id="logoutBtn">Sign out</button></div><div class="layout"><aside class="side" id="nav"><button class="nav active" data-page="home">⌂ Home</button><button class="nav" data-page="chat">✦ AI Chat</button><button class="nav" data-page="voice">◉ Voice</button><button class="nav" data-page="features">▦ Features</button><button class="nav" data-page="settings">⚙ Settings</button><button class="nav hidden" id="ownerNav" data-page="owner">⌘ Owner Center</button></aside><main class="main" id="view"></main></div></section>
 <div class="foot">HOLYDAY AI · Secure browser preview · Some modules remain preview-only</div></div>
-<script id="holyday-auth-rescue">
-/* Independent authentication controller: kept separate from the large preview app script. */
-(()=>{
- const URL_BASE="https://mbcyekdatgglcoyxskrm.supabase.co";
- const KEY="sb_publishable_TDLLI-xJWGDgWfCizsr2qg_Lyr3-ohW";
- const $=id=>document.getElementById(id);
- const status=(msg,kind="")=>{const n=$("authStatus");if(n){n.textContent=msg;n.className="status "+kind}};
- let mode="login",busy=false;
- const request=async(path,body)=>{
-   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),20000);
-   try{
-     const res=await fetch(URL_BASE+path,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body||{}),signal:ctl.signal});
-     const raw=await res.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{}
-     if(!res.ok)throw new Error(data.msg||data.message||data.error_description||data.error||("Supabase HTTP "+res.status));
-     return data;
-   }catch(e){if(e.name==="AbortError")throw new Error("Request timed out. Check your internet connection.");if(e instanceof TypeError)throw new Error("Cannot reach the authentication server. Check your internet connection.");throw e}
-   finally{clearTimeout(timer)}
- };
- const setMode=m=>{
-   mode=m;
-   $("authTitle").textContent=m==="signup"?"Create your account":m==="recover"?"Reset password":"Welcome back";
-   $("authSub").textContent=m==="signup"?"Register for HOLYDAY AI":m==="recover"?"We will email you a secure reset link":"Sign in to your HOLYDAY AI account";
-   $("password").classList.toggle("hidden",m==="recover");$("password").required=m!=="recover";
-   $("authSubmit").textContent=m==="signup"?"CREATE ACCOUNT":m==="recover"?"SEND RESET LINK":"LOGIN";
-   $("googleBtn").classList.toggle("hidden",m!=="login");
-   $("modeBtn").textContent=m==="signup"?"Back to login":"Create account";
-   $("resetBtn").classList.toggle("hidden",m!=="login");status("");
- };
- const enterApp=data=>{
-   try{sessionStorage.setItem("holyday_preview_auth_v1",JSON.stringify({...data,_saved_at:Date.now()}))}catch{}
-   if(typeof window.holydayHandleSession==="function"){window.holydayHandleSession(data);return}
-   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
-   if($("signedInAs"))$("signedInAs").textContent=(data.user?.email||$("email").value.trim())+" · USER";
-   const view=$("view");
-   if(view)view.innerHTML='<div class="eyebrow">SECURE SESSION ACTIVE</div><h2 class="h">HOLYDAY AI</h2><p class="muted">Loading your workspace…</p>';
- };
- $("authForm").addEventListener("submit",async e=>{
-   e.preventDefault();e.stopImmediatePropagation();if(busy)return;
-   const email=$("email").value.trim(),password=$("password").value,btn=$("authSubmit");
-   if(!email){status("Enter your email address.","err");$("email").focus();return}
-   if(mode!=="recover"&&(!password||password.length<6)){status("Enter a password with at least 6 characters.","err");$("password").focus();return}
-   busy=true;btn.disabled=true;status(mode==="login"?"Signing in securely…":mode==="signup"?"Creating your account…":"Sending password reset email…");
-   try{
-     if(mode==="signup"){
-       const d=await request("/auth/v1/signup",{email,password});
-       if(d.access_token){enterApp(d);status("Account created successfully.","ok")}
-       else status("Account request accepted. Check your email to confirm the account, then sign in.","ok");
-     }else if(mode==="recover"){
-       await request("/auth/v1/recover?redirect_to="+encodeURIComponent(location.origin+location.pathname),{email});
-       status("If this email is registered, a password reset link has been sent.","ok");
-     }else{
-       const d=await request("/auth/v1/token?grant_type=password",{email,password});
-       if(!d.access_token)throw new Error("Supabase did not return an access token.");
-       enterApp(d);status("Login successful.","ok");
-     }
-   }catch(err){status(err.message||"Authentication failed. Please try again.","err")}
-   finally{busy=false;btn.disabled=false}
- },true);
- $("modeBtn").addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();setMode(mode==="signup"?"login":"signup")},true);
- $("resetBtn").addEventListener("click",e=>{e.preventDefault();e.stopImmediatePropagation();setMode("recover")},true);
- $("googleBtn").addEventListener("click",e=>{
-   e.preventDefault();e.stopImmediatePropagation();
-   const b=$("googleBtn");b.disabled=true;b.textContent="Connecting to Google…";
-   status("Redirecting to Google securely…");
-   const redirect=location.origin+location.pathname;
-   location.assign(URL_BASE+"/auth/v1/authorize?provider=google&redirect_to="+encodeURIComponent(redirect)+"&response_type=token");
- },true);
- const hash=new URLSearchParams(location.hash.replace(/^#/,""));
- if(hash.get("access_token")){
-   enterApp({access_token:hash.get("access_token"),refresh_token:hash.get("refresh_token"),expires_in:Number(hash.get("expires_in")||3600),user:{email:hash.get("email")||""}});
-   history.replaceState(null,"",location.pathname);
- }else{
-   try{const saved=JSON.parse(sessionStorage.getItem("holyday_preview_auth_v1")||"null");if(saved?.access_token&&saved._saved_at+Number(saved.expires_in||3600)*1000>Date.now())enterApp(saved)}catch{}
- }
-})();
-</script>
+
 <script>
 const SUPABASE_URL="https://mbcyekdatgglcoyxskrm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_TDLLI-xJWGDgWfCizsr2qg_Lyr3-ohW";
@@ -118,7 +43,6 @@ async function onSession(session){
    document.getElementById('ownerNav').classList.toggle('hidden',currentRole!=='owner');
  }catch(e){const host=document.getElementById('view');if(host&&!host.querySelector('[data-gateway-note]')){const note=document.createElement('div');note.className='status';note.dataset.gatewayNote='1';note.textContent='Workspace is ready. AI server connection is temporarily unavailable; some online features may not respond.';host.prepend(note)}}finally{clearTimeout(timer)}})();
 }
-window.holydayHandleSession=onSession;
 function showAuth(){appEl.classList.add('hidden');authEl.classList.remove('hidden');setMode('login')}
 async function restoreSession(){let saved=null;try{saved=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch(e){}if(!saved)return;try{const expiry=(saved._saved_at||Date.now())+(Number(saved.expires_in||3600)*1000);let session=saved;if(Date.now()>expiry-60000){if(!saved.refresh_token)throw new Error('Session expired. Please sign in again.');session=await authFetch('/auth/v1/token?grant_type=refresh_token',{refresh_token:saved.refresh_token});if(!session.access_token)throw new Error('Session refresh failed. Please sign in again.')}await onSession(session)}catch(e){sessionStorage.removeItem(SESSION_KEY);showAuth();sayAuth(e.message||'Session expired. Please sign in again.','err')}}
 const oauthParams=new URLSearchParams(location.hash.replace(/^#/,'')),oauthError=oauthParams.get('error_description')||oauthParams.get('error')||new URLSearchParams(location.search).get('error_description')||new URLSearchParams(location.search).get('error');if(oauthError){showAuth();sayAuth('Google sign-in failed: '+oauthError,'err');history.replaceState(null,'',location.pathname)}else if(oauthParams.get('access_token')){onSession({access_token:oauthParams.get('access_token'),refresh_token:oauthParams.get('refresh_token'),expires_in:Number(oauthParams.get('expires_in')||3600),user:{email:oauthParams.get('email')||''}});history.replaceState(null,'',location.pathname)}else{restoreSession()}const view=document.getElementById('view');const apps=[['✦','AI Chat','Ask your AI assistant'],['◉','Voice Assistant','Talk naturally'],['▤','Mock Test','Practice and score'],['▣','Scanner','Scan pages to PDF'],['▧','Documents','PDF and Word tools'],['⌬','Study Center','Notes and learning'],['◇','Image Studio','Creative workspace'],['⊞','Calculator','Quick calculations'],['⚙','Settings','Voice and privacy preferences']];
