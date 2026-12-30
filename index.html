@@ -16,6 +16,13 @@ const SUPABASE_URL="https://mbcyekdatgglcoyxskrm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_TDLLI-xJWGDgWfCizsr2qg_Lyr3-ohW";
 let liveSession=null;
 const authEl=document.getElementById('auth'),appEl=document.getElementById('app'),authStatus=document.getElementById('authStatus');let authMode='login',currentRole='user',page='home';
+let previewConversationId=null;
+let previewRecognition=null;
+let continuousTalk=false;
+let waitingForAI=false;
+let restartingRecognition=false;
+let previewVoices=[];
+let previewSpeakReplies=true;
 function sayAuth(t,kind=''){authStatus.textContent=t;authStatus.className='status '+kind}
 function apiHeaders(){return {'apikey':SUPABASE_PUBLISHABLE_KEY,'Content-Type':'application/json'}}
 async function authFetch(path,body,method='POST'){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{const res=await fetch(SUPABASE_URL+path,{method,headers:apiHeaders(),signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})});const raw=await res.text();let data={};try{data=raw?JSON.parse(raw):{}}catch{}if(!res.ok)throw new Error(data.msg||data.message||data.error_description||data.error||('Supabase HTTP '+res.status));return data}catch(e){if(e.name==='AbortError')throw new Error('Login request timed out. Check your internet connection and try again.');if(e instanceof TypeError)throw new Error('Could not connect to the login server. Check your internet connection and retry.');throw e}finally{clearTimeout(timer)}}
@@ -82,13 +89,7 @@ function renderOwnerLogs(){
  document.getElementById('ownerLogExport').onclick=()=>{const lines=[['Time','Event','Actor'],...filtered.map(x=>[x.created_at,x.event_type,x.actor_email||x.actor_user_id])];const csv=lines.map(row=>row.map(ownerCsvCell).join(',')).join('\\r\\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='holyday-ai-audit-logs.csv';a.click();URL.revokeObjectURL(url)};
 }
 async function ownerLogs(){document.getElementById('ownerPanelTitle').textContent='Audit & Security Logs';ownerStatus('Loading recent audit records…');document.getElementById('ownerData').innerHTML='';try{const d=await ownerCall('audit.logs');ownerAuditCache=Array.isArray(d.logs)?d.logs:[];ownerStatus('Loaded '+ownerAuditCache.length+' server-provided audit record(s). Use search or export to review them.');renderOwnerLogs()}catch(e){ownerStatus(e.message,true)}}
-let previewConversationId=null;
-let previewRecognition=null;
-let continuousTalk=false;
-let waitingForAI=false;
-let restartingRecognition=false;
-let previewVoices=[];
-let previewSpeakReplies=true;
+
 async function freshChatToken(){if(!liveSession?.access_token)throw new Error('Your login session is missing. Please sign in again.');const s=liveSession;const expiresAt=(s._saved_at||Date.now())+(Number(s.expires_in||3600)*1000);if(Date.now()<expiresAt-90000)return s.access_token;if(!s.refresh_token)throw new Error('Your session expired. Please sign in again.');const next=await authFetch('/auth/v1/token?grant_type=refresh_token',{refresh_token:s.refresh_token});if(!next.access_token)throw new Error('Could not refresh your login session. Please sign in again.');liveSession={...next,_saved_at:Date.now()};try{sessionStorage.setItem(SESSION_KEY,JSON.stringify(liveSession))}catch(e){}return next.access_token}
 function addPreviewBubble(who,message,isUser=false,isError=false){const box=document.createElement('div');box.className='bubble'+(isUser?' me':'');if(isError){box.style.borderColor='#ff8585';box.style.color='#ffb4b4'}const label=document.createElement('div');label.className='tiny';label.textContent=who;label.style.marginBottom='4px';const body=document.createElement('div');body.textContent=message;body.style.whiteSpace='pre-wrap';box.append(label,body);const list=document.getElementById('msgs');list.appendChild(box);list.scrollTop=list.scrollHeight;return box}
 async function typeReply(target,text){target.textContent='';for(let i=0;i<text.length;i+=3){target.textContent+=text.slice(i,i+3);if(i%36===0)await new Promise(r=>setTimeout(r,12))}}
