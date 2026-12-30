@@ -38,7 +38,7 @@ async function onSession(session){
  liveSession=session;currentRole='user';
  try{sessionStorage.setItem(SESSION_KEY,JSON.stringify({...session,_saved_at:Date.now()}))}catch(e){}
  authEl.classList.add('hidden');appEl.classList.remove('hidden');
- document.getElementById('signedInAs').textContent=(session.user?.email||'Signed in')+' · USER';
+ document.getElementById('signedInAs').textContent=(session.user?.email||'Signed in')+' · VERIFYING ROLE…';
  document.getElementById('ownerNav').classList.add('hidden');
  try{go('home')}catch(err){const host=document.getElementById('view');if(host){host.innerHTML='<div class="eyebrow">WORKSPACE ERROR</div><h2 class="h">HOLYDAY AI</h2><p class="status err"></p>';host.querySelector('.status').textContent='Workspace could not render: '+(err?.message||String(err))}return}
  // Verify the account role in the background; never block the workspace on gateway availability.
